@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="cosmic" x1="0" y1="0.9" x2="1" y2="0.1">
+      <stop stop-color="#53e4ff"/>
+      <stop offset=".26" stop-color="#619aff"/>
+      <stop offset=".5" stop-color="#b47aff"/>
+      <stop offset=".78" stop-color="#ff8dea"/>
+      <stop offset="1" stop-color="#ffdacb"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#090622"/>
+  <path fill="url(#cosmic)" d="M8 56V8l24 22L56 8v48l-9-8V27L32 41 17 27v21z"/>
+  <path fill="url(#cosmic)" d="M20 35l12 11 12-11v8L32 54 20 43z"/>
+</svg>
