@@ -1,0 +1,5 @@
+.env*
+data/
+concepts/
+mimir.webp
+.DS_Store

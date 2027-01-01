@@ -1,26 +1,26 @@
 @font-face {
   font-display: swap;
   font-family: manrope;
-  src: url(manrope-latin-wght-normal.woff2);
+  src: url(/manrope-latin-wght-normal.woff2);
   font-weight: 200 900;
 }
 @font-face {
   font-display: swap;
   font-family: manrope;
-  src: url(manrope-cyrillic-wght-normal.woff2);
+  src: url(/manrope-cyrillic-wght-normal.woff2);
   font-weight: 200 900;
   unicode-range: U+0400-04FF;
 }
 @font-face {
   font-display: swap;
   font-family: unbounded;
-  src: url(unbounded-latin-wght-normal.woff2);
+  src: url(/unbounded-latin-wght-normal.woff2);
   font-weight: 200 900;
 }
 @font-face {
   font-display: swap;
   font-family: unbounded;
-  src: url(unbounded-cyrillic-wght-normal.woff2);
+  src: url(/unbounded-cyrillic-wght-normal.woff2);
   font-weight: 200 900;
   unicode-range: U+0400-04FF;
 }
@@ -50,7 +50,7 @@ main:before {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: url(stars.svg);
+  background: url(/stars.svg);
   opacity: 0.52;
 }
 main {
@@ -115,7 +115,7 @@ i {
   display: block;
   width: 132px;
   aspect-ratio: 1.01;
-  background: url(planets.webp) 0 0/300% 200%;
+  background: url(/planets.webp) 0 0/300% 200%;
   mix-blend-mode: screen;
   margin: -16px 0 6px -12px;
 }
@@ -292,7 +292,7 @@ details[open] summary:after {
 .end {
   background:
     linear-gradient(#040411, transparent 55%, #04041111 80%, #040411),
-    url(horizon.webp) center bottom/cover no-repeat;
+    url(/horizon.webp) center bottom/cover no-repeat;
 }
 form {
   background: #0d0d21eb;

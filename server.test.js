@@ -1,52 +1,51 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-
-test("Заявки проверяются, сохраняются и недоступны через сайт", async (t) => {
-  const dir = await mkdtemp(join(tmpdir(), "mimir-test-"));
-  process.env.DATA_DIR = dir;
-  const { createApp } = await import("./server.js");
-  const sent = [];
-  const server = createApp(async (entry) => {
-    sent.push(entry);
-    if (entry.contact === "user@example.com")
-      throw new Error("MailerSend: HTTP 422");
-    return "test-id";
-  });
-  t.after(async () => {
-    server.close();
-    await rm(dir, { recursive: true, force: true });
-  });
-  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const url = "http://127.0.0.1:" + server.address().port;
-  const idea = { name: "Тест", contact: "@alice", idea: "Сайт" };
-  const post = (contact) =>
-    fetch(url + "/api/ideas", {
+import { createHandler, notifyIdea } from "./mail.js";
+const idea = { name: "Тест", contact: "@alice", idea: "Сайт" };
+function post(handle, fields = idea) {
+  return handle(
+    new Request("http://localhost/api/ideas", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...idea, contact }),
-    });
-  assert.equal((await post("!!")).status, 400);
-  const accepted = await post(idea.contact);
-  assert.equal(accepted.status, 201);
-  assert.deepEqual(await accepted.json(), { ok: true, emailAccepted: true });
-  const saved = JSON.parse(await readFile(join(dir, "ideas.jsonl"), "utf8"));
-  delete saved.date;
-  assert.deepEqual(saved, idea);
-  const rejected = await post("user@example.com");
-  assert.equal(rejected.status, 201);
-  assert.deepEqual(await rejected.json(), { ok: true, emailAccepted: false });
-  assert.deepEqual(
-    sent.map((entry) => entry.contact),
-    ["@alice", "user@example.com"],
+      body: JSON.stringify(fields),
+    }),
   );
-  assert.equal((await fetch(url + "/.env")).status, 404);
-  assert.equal((await fetch(url + "/data/ideas.jsonl")).status, 404);
-});
+}
 
-import { notifyIdea } from "./mail.js";
+test("Форма отправляет только проверенные поля", async () => {
+  const sent = [];
+  const handle = createHandler(async (entry) => {
+    sent.push(entry);
+    return "id";
+  });
+  assert.equal((await post(handle, { ...idea, contact: "!!" })).status, 400);
+  assert.equal(
+    (await post(handle, { ...idea, idea: " ".repeat(31000) })).status,
+    413,
+  );
+  const accepted = await post(handle, { ...idea, to: "other@example.com" });
+  assert.equal(accepted.status, 202);
+  assert.deepEqual(await accepted.json(), { ok: true, emailAccepted: true });
+  assert.equal(sent.length, 1);
+  const { date, ...fields } = sent[0];
+  assert.ok(Date.parse(date));
+  assert.deepEqual(fields, idea);
+});
+test("При отказе сервиса форма не получает подтверждение", async () => {
+  const result = await post(
+    createHandler(async () => {
+      throw new Error("private");
+    }),
+  );
+  assert.equal(result.status, 503);
+  assert.doesNotMatch(await result.text(), /private/);
+});
+test("Лимит запросов", async () => {
+  const handle = createHandler();
+  for (let i = 0; i < 12; i++)
+    assert.equal((await post(handle, {})).status, 400);
+  assert.equal((await post(handle, {})).status, 429);
+});
 
 test("Письмо отправляется только на настроенный адрес", async () => {
   const config = {
