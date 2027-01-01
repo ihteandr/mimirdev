@@ -100,7 +100,7 @@ export function createApp(notify = notifyIdea) {
           "Content-Type": types[extname(file)] || "text/plain",
           "X-Content-Type-Options": "nosniff",
           "Content-Security-Policy":
-            "default-src 'self'; connect-src 'self' https://api.mailersend.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+            "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
         })
         .end(content);
     } catch {

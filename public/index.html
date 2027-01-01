@@ -265,7 +265,7 @@
           <h2>Расскажите<br /><em>о своей идее</em></h2>
           <p>Опишите её своими словами. Вместе разберёмся, с чего начать.</p>
         </div>
-        <div class="form">
+        <form class="form" method="post" action="/api/ideas">
           <label
             >Ваше имя<input
               required
@@ -289,8 +289,8 @@
               placeholder="Что вы хотите создать?"
             ></textarea>
           </label>
-          <button>Обсудить идею ↗</button><output role="status"></output>
-        </div>
+          <button type="submit">Обсудить идею ↗</button><output role="status"></output>
+        </form>
       </section>
       <footer>
         <a class="brand" href="#top"

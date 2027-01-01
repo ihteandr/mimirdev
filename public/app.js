@@ -1,5 +1,4 @@
 const toggle = document.querySelector(".toggle");
-const EMAIL_API_TOKEN = 'mlsn.05e446969c878298bd8a207257421620e1e1f13b0e4cbecf8c403478e2f1c720';
 function menu(open) {
   toggle.setAttribute("aria-expanded", String(open));
 }
@@ -19,40 +18,16 @@ document.addEventListener("focusin", (e) => {
   if (!e.target.closest("header")) menu(false);
 });
 
-const submitButton = document.querySelector("#contact .form button");
+const form = document.querySelector("#contact form");
 
-async function sendIdeaEmail() {
-  const entry = {
-    date: new Date().toISOString(),
-    name: document.querySelector("#contact .form input[name='name']").value,
-    contact: document.querySelector("input[name='contact']").value,
-    idea: document.querySelector("textarea[name='idea']").value,
-  }
-  const response = await fetch("https://api.mailersend.com/v1/email", {
+async function sendIdeaEmail(form) {
+  const response = await fetch(form.action, {
     method: "POST",
-    redirect: "error",
-    signal: AbortSignal.timeout(10000),
-    headers: {
-      Authorization: "Bearer " + EMAIL_API_TOKEN,
-      "Content-Type": "application/json",
-      Accept: "application/json",
-    },
-    body: JSON.stringify({
-      from: { name: "Mimir", email: 'noreply@mimirdev.com' },
-      to: [{ email: 'ghukasyan.vladimir@gmail.com' }],
-      subject: "Новая заявка с сайта Mimir",
-      text: [
-        "Дата: " + entry.date,
-        "Имя: " + entry.name,
-        "Контакт: " + entry.contact,
-        "",
-        "Идея:",
-        entry.idea,
-      ].join("\n"),
-    }),
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(Object.fromEntries(new FormData(form))),
+    signal: AbortSignal.timeout(15000),
   });
   const result = await response.json();
-  console.log(result);
   if (!response.ok || !result.ok) {
     return result.error || "Не удалось сохранить заявку. Попробуйте позже.";
   }
@@ -62,16 +37,16 @@ async function sendIdeaEmail() {
     : "Заявка сохранена. Почтовый сервис не подтвердил отправку уведомления. Повторно отправлять заявку не нужно.";
 }
 
-submitButton.addEventListener("click", async (e) => {
-  const button = e.target;
-  const output = document.querySelector("#contact .form output");
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const button = form.querySelector("button");
+  const output = form.querySelector("output");
   if (button.disabled) return;
   button.disabled = true;
   output.textContent = "Отправляем…";
   try {
-    output.textContent = await sendIdeaEmail();
-  } catch (error) {
-    console.error(error);
+    output.textContent = await sendIdeaEmail(form);
+  } catch {
     output.textContent =
       "Не удалось подтвердить отправку. Проверьте соединение и попробуйте ещё раз.";
   } finally {

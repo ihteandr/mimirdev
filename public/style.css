@@ -105,7 +105,7 @@ h3 {
   gap: 20px;
 }
 article,
-.form {
+form {
   border: 1px solid #ada0ff35;
   background: linear-gradient(135deg, #1a183597, #09091cc9);
   border-radius: 22px;
@@ -294,7 +294,7 @@ details[open] summary:after {
     linear-gradient(#040411, transparent 55%, #04041111 80%, #040411),
     url(horizon.webp) center bottom/cover no-repeat;
 }
-.form {
+form {
   background: #0d0d21eb;
   padding: 34px;
   color: white;
@@ -302,7 +302,7 @@ details[open] summary:after {
 }
 input,
 textarea,
-.form button {
+form button {
   display: block;
   border-radius: 10px;
   padding: 15px;
@@ -317,7 +317,7 @@ textarea {
   height: 105px;
   resize: vertical;
 }
-.form button {
+form button {
   cursor: pointer;
   background: linear-gradient(115deg, #7835ee, #9839ff);
   font-weight: 800;
@@ -451,7 +451,7 @@ footer a:last-child {
   details {
     padding: 15px 0;
   }
-  .form {
+  form {
     padding: 18px;
     margin-top: 14px;
   }
