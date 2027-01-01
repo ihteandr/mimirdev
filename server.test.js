@@ -1,50 +1,51 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createHandler, notifyIdea } from "./mail.js";
+import { createSubmission, notifyIdea } from "./mail.js";
+
 const idea = { name: "Тест", contact: "@alice", idea: "Сайт" };
-function post(handle, fields = idea) {
-  return handle(
-    new Request("http://localhost/api/ideas", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(fields),
-    }),
-  );
+function form(fields = idea) {
+  const data = new FormData();
+  for (const [key, value] of Object.entries(fields)) data.set(key, value);
+  return data;
 }
 
-test("Форма отправляет только проверенные поля", async () => {
+test("Форма отправляет только проверенные поля и очищается при успехе", async () => {
   const sent = [];
-  const handle = createHandler(async (entry) => {
+  const submit = createSubmission(async (entry) => {
     sent.push(entry);
     return "id";
   });
-  assert.equal((await post(handle, { ...idea, contact: "!!" })).status, 400);
-  assert.equal(
-    (await post(handle, { ...idea, idea: " ".repeat(31000) })).status,
-    413,
-  );
-  const accepted = await post(handle, { ...idea, to: "other@example.com" });
-  assert.equal(accepted.status, 202);
-  assert.deepEqual(await accepted.json(), { ok: true, emailAccepted: true });
+  for (const invalid of [
+    { contact: "!!" },
+    { idea: "a".repeat(4001) },
+    { name: "  " },
+  ]) {
+    const result = await submit(form({ ...idea, ...invalid }), "ip");
+    assert.ok(result.fields.name);
+  }
+  const result = await submit(form({ ...idea, to: "other@example.com" }), "ip");
+  assert.deepEqual(result.fields, {});
+  assert.match(result.message, /Спасибо/);
   assert.equal(sent.length, 1);
   const { date, ...fields } = sent[0];
   assert.ok(Date.parse(date));
   assert.deepEqual(fields, idea);
 });
-test("При отказе сервиса форма не получает подтверждение", async () => {
-  const result = await post(
-    createHandler(async () => {
-      throw new Error("private");
-    }),
-  );
-  assert.equal(result.status, 503);
-  assert.doesNotMatch(await result.text(), /private/);
+
+test("Ошибка почты сохраняет поля и не раскрывает служебные данные", async () => {
+  const submit = createSubmission(async () => {
+    throw new Error("private");
+  });
+  const result = await submit(form(), "ip");
+  assert.deepEqual(result.fields, idea);
+  assert.doesNotMatch(result.message, /private/);
 });
-test("Лимит запросов", async () => {
-  const handle = createHandler();
-  for (let i = 0; i < 12; i++)
-    assert.equal((await post(handle, {})).status, 400);
-  assert.equal((await post(handle, {})).status, 429);
+
+test("Лимит действует отдельно для каждого IP", async () => {
+  const submit = createSubmission(async () => "id");
+  for (let i = 0; i < 12; i++) await submit(form({}), "ip");
+  assert.match((await submit(form(), "ip")).message, /Слишком много/);
+  assert.match((await submit(form(), "another")).message, /Спасибо/);
 });
 
 test("Письмо отправляется только на настроенный адрес", async () => {

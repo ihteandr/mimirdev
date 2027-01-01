@@ -35,73 +35,59 @@ export async function notifyIdea(entry, config = process.env, request = fetch) {
     const body = await response.json().catch(() => null);
     const code = body?.message?.match?.(/MS[0-9]{5}/)?.[0];
     throw new Error(
-      "MailerSend: отправка не подтверждена, HTTP " + response.status + (code ? " " + code : ""),
+      "MailerSend: отправка не подтверждена, HTTP " +
+        response.status +
+        (code ? " " + code : ""),
     );
   }
   return id;
 }
 
-function fail(status, error) {
-  return Response.json({ error }, { status });
-}
+const limits = { name: 100, contact: 254, idea: 4000 };
 
-export function createHandler(notify = notifyIdea) {
+export function createSubmission(notify = notifyIdea) {
   const hits = new Map();
   let reset = 0;
-  return async function handle(request) {
-    const headers = request.headers;
-    if (headers.get("content-type")?.split(";")[0] !== "application/json")
-      return fail(415, "Неверный формат.");
+  return async function submit(formData, ip) {
     if (Date.now() >= reset) {
       hits.clear();
       reset = Date.now() + 60000;
     }
-    const ip =
-      headers.get("x-real-ip") ||
-      headers.get("x-forwarded-for")?.split(",")[0] ||
-      "local";
     const count = hits.get(ip) || 0;
-    if (count >= 12)
-      return fail(429, "Слишком много запросов. Повторите через минуту.");
     hits.set(ip, count + 1);
-    let body;
-    try {
-      const chunks = [];
-      let size = 0;
-      for await (const chunk of request.body) {
-        size += chunk.length;
-        if (size > 30000) return fail(413, "Слишком длинное сообщение.");
-        chunks.push(chunk);
-      }
-      body = JSON.parse(Buffer.concat(chunks).toString());
-    } catch {
-      return fail(400, "Неверный формат.");
-    }
-    const entry = { date: new Date().toISOString() };
-    for (const [key, max] of Object.entries({
-      name: 100,
-      contact: 254,
-      idea: 4000,
-    })) {
-      const value = body?.[key];
+    const fields = {};
+    let valid = formData instanceof FormData;
+    for (const [key, max] of Object.entries(limits)) {
+      const value = formData instanceof FormData ? formData.get(key) : null;
       if (typeof value !== "string" || !value.trim() || value.length > max)
-        return fail(400, "Проверьте заполнение полей.");
-      entry[key] = value.trim();
+        valid = false;
+      fields[key] = typeof value === "string" ? value.slice(0, max) : "";
     }
+    const fail = (message) => ({ message, fields });
+    if (count >= 12)
+      return fail("Слишком много запросов. Повторите через минуту.");
+    if (!valid) return fail("Проверьте заполнение полей.");
+    const contact = fields.contact.trim();
     if (
       !/^(?:@?[a-zA-Z][a-zA-Z0-9_]{4,31}|[^@\s]+@[^@\s]+\.[^@\s]+)$/.test(
-        entry.contact,
+        contact,
       )
     )
-      return fail(400, "Укажите почту или имя в Telegram, например @username.");
+      return fail("Укажите почту или имя в Telegram, например @username.");
     try {
-      const id = await notify(entry);
+      const id = await notify({
+        date: new Date().toISOString(),
+        name: fields.name.trim(),
+        contact,
+        idea: fields.idea.trim(),
+      });
       if (id) {
         console.info("MailerSend: принято", id);
-        return Response.json(
-          { ok: true, emailAccepted: true },
-          { status: 202 },
-        );
+        return {
+          message:
+            "Спасибо! Заявка принята. Мы свяжемся с вами по указанному контакту.",
+          fields: {},
+        };
       }
     } catch (error) {
       console.error(
@@ -110,9 +96,6 @@ export function createHandler(notify = notifyIdea) {
           : "MailerSend: ошибка соединения",
       );
     }
-    return fail(
-      503,
-      "Не удалось подтвердить отправку заявки. Попробуйте позже.",
-    );
+    return fail("Не удалось подтвердить отправку заявки. Попробуйте позже.");
   };
 }
