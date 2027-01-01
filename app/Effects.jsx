@@ -14,7 +14,7 @@ export default function Effects() {
     ]);
     const glyphs = [
       "M0 0L5 9 0 18V0L7 4 0 9",
-      "M0 0L5 6 10 0M5 6V18",
+      "M5 0V18 M-1 2L5 8 11 2", // Альгиз ᛉ
       "M0 18V0L7 5 0 10 8 18",
       "M0 0L10 18V0L0 18Z",
       "M0 18V0L8 4M0 6L7 10",
